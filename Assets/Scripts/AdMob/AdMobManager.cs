@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using SixteenStudio.SDKIntegration.Core;
 using SixteenStudio.SDKIntegration.ScriptableObjects;
+using SixteenStudio.SDKIntegration.UI;
 
 namespace SixteenStudio.SDKIntegration.AdMob
 {
@@ -69,8 +70,19 @@ namespace SixteenStudio.SDKIntegration.AdMob
             }
 
             IsBannerShowing = true;
-            string bannerId = (config != null) ? config.AdMobBannerId : "Test Banner";
+            string bannerId = (config != null) ? config.AdMobBannerId : "ca-app-pub-3940256099942544/6300978111";
             LogMessage($"[AdMob] Displaying Test Banner Ad (AdUnit: {bannerId})", SDKLogLevel.Success);
+
+            if (AdVisualOverlayUI.Instance != null)
+            {
+                AdVisualOverlayUI.Instance.ShowBanner(
+                    "Google AdMob",
+                    bannerId,
+                    new Color(0.95f, 0.52f, 0.08f),
+                    onClick: () => LogMessage("[AdMob Banner] User clicked banner ad!", SDKLogLevel.Info),
+                    onClose: () => HideBanner()
+                );
+            }
         }
 
         public void HideBanner()
@@ -83,6 +95,11 @@ namespace SixteenStudio.SDKIntegration.AdMob
 
             IsBannerShowing = false;
             LogMessage("[AdMob] Banner Ad hidden.", SDKLogLevel.Info);
+
+            if (AdVisualOverlayUI.Instance != null)
+            {
+                AdVisualOverlayUI.Instance.HideBanner();
+            }
         }
 
         public async UniTask ShowInterstitialAsync(CancellationToken cancellationToken = default)
@@ -100,12 +117,19 @@ namespace SixteenStudio.SDKIntegration.AdMob
                 return;
             }
 
-            string interId = (config != null) ? config.AdMobInterstitialId : "Test Interstitial";
+            string interId = (config != null) ? config.AdMobInterstitialId : "ca-app-pub-3940256099942544/1033173712";
             LogMessage($"[AdMob] Opening Interstitial Ad (AdUnit: {interId})", SDKLogLevel.Info);
 
             try
             {
-                await UniTask.Delay(1500, cancellationToken: cancellationToken);
+                if (AdVisualOverlayUI.Instance != null)
+                {
+                    await AdVisualOverlayUI.Instance.ShowInterstitialAsync("Google AdMob", interId, cancellationToken);
+                }
+                else
+                {
+                    await UniTask.Delay(1500, cancellationToken: cancellationToken);
+                }
 
                 LogMessage("[AdMob] Interstitial Ad closed by user.", SDKLogLevel.Info);
                 IsInterstitialReady = false;
@@ -145,15 +169,30 @@ namespace SixteenStudio.SDKIntegration.AdMob
                 return new RewardResult(false, null, "Coins", 0);
             }
 
-            string rewardedId = (config != null) ? config.AdMobRewardedId : "Test Rewarded";
+            string rewardedId = (config != null) ? config.AdMobRewardedId : "ca-app-pub-3940256099942544/5224354917";
             LogMessage($"[AdMob] Playing Rewarded Ad (AdUnit: {rewardedId})", SDKLogLevel.Info);
 
             try
             {
-                await UniTask.Delay(2000, cancellationToken: cancellationToken);
+                RewardResult reward;
+                if (AdVisualOverlayUI.Instance != null)
+                {
+                    reward = await AdVisualOverlayUI.Instance.ShowRewardedAsync("Google AdMob", rewardedId, "Coins", 50, cancellationToken);
+                }
+                else
+                {
+                    await UniTask.Delay(2000, cancellationToken: cancellationToken);
+                    reward = new RewardResult(true, "admob_rewarded_test", "Coins", 50);
+                }
 
-                var reward = new RewardResult(true, "admob_rewarded_test", "Coins", 50);
-                LogMessage($"[AdMob] User completed rewarded ad! Reward earned: {reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+                if (reward.Earned)
+                {
+                    LogMessage($"[AdMob] User completed rewarded ad! Reward earned: {reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+                }
+                else
+                {
+                    LogMessage("[AdMob] Rewarded ad closed without completing.", SDKLogLevel.Warning);
+                }
 
                 IsRewardedReady = false;
 

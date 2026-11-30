@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using SixteenStudio.SDKIntegration.Core;
 using SixteenStudio.SDKIntegration.ScriptableObjects;
+using SixteenStudio.SDKIntegration.UI;
 
 namespace SixteenStudio.SDKIntegration.IAP
 {
@@ -68,8 +69,39 @@ namespace SixteenStudio.SDKIntegration.IAP
 
             try
             {
-                // In production: wait on UniTaskCompletionSource hooked into IStoreListener.ProcessPurchase
-                await UniTask.Delay(1000, cancellationToken: cancellationToken);
+                string title = productId;
+                string price = "$0.99";
+                string desc = "In-App Purchase Sandbox Item";
+
+                if (config != null && config.Products != null)
+                {
+                    for (int i = 0; i < config.Products.Count; i++)
+                    {
+                        var prod = config.Products[i];
+                        if (prod != null && prod.ProductId == productId)
+                        {
+                            title = prod.DisplayName;
+                            price = prod.FormattedPrice;
+                            desc = $"In-Game Item ({prod.Type})";
+                            break;
+                        }
+                    }
+                }
+
+                if (AdVisualOverlayUI.Instance != null)
+                {
+                    bool confirmed = await AdVisualOverlayUI.Instance.ShowPurchaseModalAsync(title, price, desc, productId, cancellationToken);
+                    if (!confirmed)
+                    {
+                        LogMessage($"[IAP Sandbox] User canceled purchase of '{productId}'.", SDKLogLevel.Warning);
+                        return PurchaseResult.CreateFailure(productId, "Transaction canceled by user.");
+                    }
+                }
+                else
+                {
+                    // In production: wait on UniTaskCompletionSource hooked into IStoreListener.ProcessPurchase
+                    await UniTask.Delay(1000, cancellationToken: cancellationToken);
+                }
 
                 string transactionId = "TXN_" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpper();
                 purchasedNonConsumables.Add(productId);

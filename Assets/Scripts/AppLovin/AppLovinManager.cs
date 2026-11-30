@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using SixteenStudio.SDKIntegration.Core;
 using SixteenStudio.SDKIntegration.ScriptableObjects;
+using SixteenStudio.SDKIntegration.UI;
 
 namespace SixteenStudio.SDKIntegration.AppLovin
 {
@@ -71,6 +72,17 @@ namespace SixteenStudio.SDKIntegration.AppLovin
             IsBannerShowing = true;
             string bannerId = (config != null) ? config.AppLovinBannerId : "Test MAX Banner";
             LogMessage($"[AppLovin MAX] Displaying Banner Ad (AdUnit: {bannerId})", SDKLogLevel.Success);
+
+            if (AdVisualOverlayUI.Instance != null)
+            {
+                AdVisualOverlayUI.Instance.ShowBanner(
+                    "AppLovin MAX",
+                    bannerId,
+                    new Color(0.08f, 0.72f, 0.42f),
+                    onClick: () => LogMessage("[AppLovin Banner] User clicked banner ad!", SDKLogLevel.Info),
+                    onClose: () => HideBanner()
+                );
+            }
         }
 
         public void HideBanner()
@@ -83,6 +95,11 @@ namespace SixteenStudio.SDKIntegration.AppLovin
 
             IsBannerShowing = false;
             LogMessage("[AppLovin MAX] Banner Ad hidden.", SDKLogLevel.Info);
+
+            if (AdVisualOverlayUI.Instance != null)
+            {
+                AdVisualOverlayUI.Instance.HideBanner();
+            }
         }
 
         public async UniTask ShowInterstitialAsync(CancellationToken cancellationToken = default)
@@ -105,7 +122,14 @@ namespace SixteenStudio.SDKIntegration.AppLovin
 
             try
             {
-                await UniTask.Delay(1500, cancellationToken: cancellationToken);
+                if (AdVisualOverlayUI.Instance != null)
+                {
+                    await AdVisualOverlayUI.Instance.ShowInterstitialAsync("AppLovin MAX", interId, cancellationToken);
+                }
+                else
+                {
+                    await UniTask.Delay(1500, cancellationToken: cancellationToken);
+                }
 
                 LogMessage("[AppLovin MAX] Interstitial Ad dismissed.", SDKLogLevel.Info);
                 IsInterstitialReady = false;
@@ -150,10 +174,25 @@ namespace SixteenStudio.SDKIntegration.AppLovin
 
             try
             {
-                await UniTask.Delay(2000, cancellationToken: cancellationToken);
+                RewardResult reward;
+                if (AdVisualOverlayUI.Instance != null)
+                {
+                    reward = await AdVisualOverlayUI.Instance.ShowRewardedAsync("AppLovin MAX", rewardedId, "Gems", 20, cancellationToken);
+                }
+                else
+                {
+                    await UniTask.Delay(2000, cancellationToken: cancellationToken);
+                    reward = new RewardResult(true, "applovin_rewarded_test", "Gems", 20);
+                }
 
-                var reward = new RewardResult(true, "applovin_rewarded_test", "Gems", 20);
-                LogMessage($"[AppLovin MAX] User rewarded! Reward earned: {reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+                if (reward.Earned)
+                {
+                    LogMessage($"[AppLovin MAX] User rewarded! Reward earned: {reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+                }
+                else
+                {
+                    LogMessage("[AppLovin MAX] Rewarded ad closed without completing.", SDKLogLevel.Warning);
+                }
 
                 IsRewardedReady = false;
 

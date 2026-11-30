@@ -5,7 +5,8 @@ namespace SixteenStudio.SDKIntegration.Core
         Firebase,
         InAppPurchase,
         GoogleAdMob,
-        AppLovinMax
+        AppLovinMax,
+        System
     }
 
     public enum SDKStatus

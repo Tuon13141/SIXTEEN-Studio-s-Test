@@ -46,6 +46,26 @@ namespace SixteenStudio.SDKIntegration.Core
             Log(new LogEntry(type, message, level));
         }
 
+        public static void LogInfo(string message, SDKType type = SDKType.System)
+        {
+            Log(new LogEntry(type, message, SDKLogLevel.Info));
+        }
+
+        public static void LogSuccess(string message, SDKType type = SDKType.System)
+        {
+            Log(new LogEntry(type, message, SDKLogLevel.Success));
+        }
+
+        public static void LogWarning(string message, SDKType type = SDKType.System)
+        {
+            Log(new LogEntry(type, message, SDKLogLevel.Warning));
+        }
+
+        public static void LogError(string message, SDKType type = SDKType.System)
+        {
+            Log(new LogEntry(type, message, SDKLogLevel.Error));
+        }
+
         public static void Clear()
         {
             logEntries.Clear();
