@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "109876543210",
+    "project_id": "sixteenstudio-test-demo",
+    "storage_bucket": "sixteenstudio-test-demo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:109876543210:android:a1b2c3d4e5f6g7h8i9j0k1",
+        "android_client_info": {
+          "package_name": "com.DefaultCompany.2D-Project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyTestApiKeyForSixteenStudioDemo12345"
+        }
+      ],
+      "services": {
+        "analytics_service": {
+          "status": 1
+        },
+        "appinvite_service": {
+          "status": 1,
+          "other_platform_oauth_client": []
+        },
+        "ads_service": {
+          "status": 1
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:109876543210:android:b2c3d4e5f6g7h8i9j0k1l2",
+        "android_client_info": {
+          "package_name": "com.sixteenstudio.demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyTestApiKeyForSixteenStudioDemo12345"
+        }
+      ],
+      "services": {
+        "analytics_service": {
+          "status": 1
+        },
+        "appinvite_service": {
+          "status": 1,
+          "other_platform_oauth_client": []
+        },
+        "ads_service": {
+          "status": 1
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
