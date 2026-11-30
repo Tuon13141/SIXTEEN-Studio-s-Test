@@ -35,6 +35,11 @@ namespace SixteenStudio.SDKIntegration.UI
         [SerializeField] private Button btnIAPBuyNonConsumable;
         [SerializeField] private Button btnIAPRestore;
 
+        [Header("IAP Store Mockup Economy")]
+        [SerializeField] private TextMeshProUGUI playerCoinsText;
+        [SerializeField] private TextMeshProUGUI adsStatusText;
+        private int playerCoins = 100;
+
         [Header("AdMob Test Buttons")]
         [SerializeField] private Button btnInitAdMob;
         [SerializeField] private Button btnAdMobShowBanner;
@@ -266,6 +271,12 @@ namespace SixteenStudio.SDKIntegration.UI
             {
                 var result = await iapManager.BuyProductAsync("com.sixteenstudio.demo.coins100", this.GetCancellationTokenOnDestroy());
                 DebugLogger.Log(SDKType.InAppPurchase, $"UniTask Buy Result: Success={result.Success}, ProductId={result.ProductId}", SDKLogLevel.Info);
+
+                if (result.Success)
+                {
+                    playerCoins += 100;
+                    if (playerCoinsText != null) playerCoinsText.text = $"BALANCE: {playerCoins} COINS";
+                }
             }
         }
 
@@ -275,6 +286,14 @@ namespace SixteenStudio.SDKIntegration.UI
             {
                 var result = await iapManager.BuyProductAsync("com.sixteenstudio.demo.remove_ads", this.GetCancellationTokenOnDestroy());
                 DebugLogger.Log(SDKType.InAppPurchase, $"UniTask Buy Result: Success={result.Success}, ProductId={result.ProductId}", SDKLogLevel.Info);
+
+                if (result.Success)
+                {
+                    if (adMobManager != null) adMobManager.HideBanner();
+                    if (appLovinManager != null) appLovinManager.HideBanner();
+                    if (adsStatusText != null) adsStatusText.text = "ADS STATUS: REMOVED";
+                    DebugLogger.Log(SDKType.InAppPurchase, "[CROSS-SDK SYNERGY] 'Remove Ads' purchased! Ad banners automatically deactivated across all networks.", SDKLogLevel.Success);
+                }
             }
         }
 
@@ -320,6 +339,24 @@ namespace SixteenStudio.SDKIntegration.UI
             {
                 var reward = await adMobManager.ShowRewardedAsync(this.GetCancellationTokenOnDestroy());
                 DebugLogger.Log(SDKType.GoogleAdMob, $"UniTask Rewarded Result: Earned={reward.Earned}, Amount={reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+
+                if (reward.Earned)
+                {
+                    playerCoins += reward.Amount;
+                    if (playerCoinsText != null) playerCoinsText.text = $"BALANCE: {playerCoins} COINS";
+
+                    if (firebaseManager != null)
+                    {
+                        var dict = new Dictionary<string, object>
+                        {
+                            { "ad_network", "GoogleAdMob" },
+                            { "reward_type", reward.RewardType },
+                            { "reward_amount", reward.Amount }
+                        };
+                        firebaseManager.LogEvent("ad_reward_claimed", dict);
+                        DebugLogger.Log(SDKType.Firebase, $"[CROSS-SDK] Logged 'ad_reward_claimed' to Firebase Analytics (+{reward.Amount} {reward.RewardType}).", SDKLogLevel.Success);
+                    }
+                }
             }
         }
 
@@ -356,6 +393,24 @@ namespace SixteenStudio.SDKIntegration.UI
             {
                 var reward = await appLovinManager.ShowRewardedAsync(this.GetCancellationTokenOnDestroy());
                 DebugLogger.Log(SDKType.AppLovinMax, $"UniTask Rewarded Result: Earned={reward.Earned}, Amount={reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
+
+                if (reward.Earned)
+                {
+                    playerCoins += reward.Amount;
+                    if (playerCoinsText != null) playerCoinsText.text = $"BALANCE: {playerCoins} COINS";
+
+                    if (firebaseManager != null)
+                    {
+                        var dict = new Dictionary<string, object>
+                        {
+                            { "ad_network", "AppLovinMAX" },
+                            { "reward_type", reward.RewardType },
+                            { "reward_amount", reward.Amount }
+                        };
+                        firebaseManager.LogEvent("ad_reward_claimed", dict);
+                        DebugLogger.Log(SDKType.Firebase, $"[CROSS-SDK] Logged 'ad_reward_claimed' to Firebase Analytics (+{reward.Amount} {reward.RewardType}).", SDKLogLevel.Success);
+                    }
+                }
             }
         }
 
