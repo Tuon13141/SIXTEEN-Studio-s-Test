@@ -1,6 +1,6 @@
 =====================================================
 SIXTEEN STUDIO - UNITY PROJECT SETTINGS REPORT
-Generated: 2026-11-30 16:54:11
+Generated: 2026-12-01 01:34:40
 =====================================================
 - Render Pipeline:       Built-in Render Pipeline
 - Platform:              Android (Group: Standalone)

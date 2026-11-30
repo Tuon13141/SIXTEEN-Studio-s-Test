@@ -2,7 +2,10 @@
     "name": "SixteenStudio.SDKIntegration.Editor",
     "rootNamespace": "SixteenStudio.SDKIntegration.Editor",
     "references": [
-        "SixteenStudio.SDKIntegration"
+        "SixteenStudio.SDKIntegration",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

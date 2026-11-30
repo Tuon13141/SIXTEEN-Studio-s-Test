@@ -11,13 +11,19 @@ namespace SixteenStudio.SDKIntegration.Editor
         private const string ConfigDirectory = "Assets/ScriptableObjects";
         private const string ConfigPath = "Assets/ScriptableObjects/SDKConfig.asset";
 
+        // Auto-rebuilds the demo scene on domain reload if needed
         static SDKSetupTools()
         {
             EditorApplication.delayCall += () =>
             {
                 EnsureDefaultConfig();
-                UnityEditor.PackageManager.Client.Resolve();
+                EnsureDemoScene();
             };
+        }
+
+        public static void EnsureDemoScene()
+        {
+            SDKDemoSceneBuilder.BuildDemoScene();
         }
 
         [MenuItem("SIXTEEN Studio/Create Default SDKConfig")]
