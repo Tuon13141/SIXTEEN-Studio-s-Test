@@ -63,6 +63,8 @@ sysinfo.txt
 *.unitypackage
 *.unitypackage.meta
 *.app
+!Packages/com.google.firebase.app/
+TempDownloads/
 
 # Crashlytics generated file
 crashlytics-build.properties

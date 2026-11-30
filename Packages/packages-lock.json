@@ -6,6 +6,31 @@
       "source": "embedded",
       "dependencies": {}
     },
+    "com.google.ads.mobile": {
+      "version": "file:com.google.ads.mobile",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.external-dependency-manager": "2.1.1",
+        "com.unity.modules.androidjni": "1.0.0"
+      }
+    },
+    "com.google.firebase.analytics": {
+      "version": "file:com.google.firebase.analytics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.google.firebase.app": "14.2.0"
+      }
+    },
+    "com.google.firebase.app": {
+      "version": "file:com.google.firebase.app",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.external-dependency-manager": "2.1.1"
+      }
+    },
     "com.unity.2d.animation": {
       "version": "13.0.4",
       "depth": 1,
@@ -189,6 +214,15 @@
       "source": "builtin",
       "dependencies": {}
     },
+    "com.unity.external-dependency-manager": {
+      "version": "2.1.1",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
     "com.unity.feature.2d": {
       "version": "2.0.2",
       "depth": 0,
@@ -259,6 +293,30 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.purchasing": {
+      "version": "4.12.2",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0",
+        "com.unity.services.core": "1.12.5",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.services.core": {
+      "version": "1.16.0",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.2.1",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
       "url": "https://packages.unity.com"
     },
     "com.unity.test-framework": {
