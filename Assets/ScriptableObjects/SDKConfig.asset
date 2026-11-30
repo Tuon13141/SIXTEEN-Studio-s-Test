@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3d845fbf29413642835ce0affd57f37, type: 3}
+  m_Name: SDKConfig
+  m_EditorClassIdentifier: SixteenStudio.SDKIntegration::SixteenStudio.SDKIntegration.ScriptableObjects.SDKConfig
+  enableAnalytics: 1
+  enableCrashlytics: 1
+  products:
+  - ProductId: com.sixteenstudio.demo.coins100
+    DisplayName: 100 Gold Coins
+    Type: 0
+    FormattedPrice: $0.99
+  - ProductId: com.sixteenstudio.demo.remove_ads
+    DisplayName: Remove Ads
+    Type: 1
+    FormattedPrice: $2.99
+  - ProductId: com.sixteenstudio.demo.vip_monthly
+    DisplayName: VIP Monthly Pass
+    Type: 2
+    FormattedPrice: $4.99
+  adMobAppIdAndroid: ca-app-pub-3940256099942544~3347511713
+  adMobBannerIdAndroid: ca-app-pub-3940256099942544/6300978111
+  adMobInterstitialIdAndroid: ca-app-pub-3940256099942544/1033173712
+  adMobRewardedIdAndroid: ca-app-pub-3940256099942544/5224354917
+  appLovinSdkKey: TEST_APPLOVIN_SDK_KEY_DEMO_SIXTEEN_STUDIO
+  appLovinBannerId: demo_max_banner_android
+  appLovinInterstitialId: demo_max_interstitial_android
+  appLovinRewardedId: demo_max_rewarded_android
+  appLovinTestMode: 1
