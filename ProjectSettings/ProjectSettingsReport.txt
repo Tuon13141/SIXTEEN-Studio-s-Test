@@ -1,0 +1,10 @@
+=====================================================
+SIXTEEN STUDIO - UNITY PROJECT SETTINGS REPORT
+Generated: 2026-11-30 08:41:22
+=====================================================
+- Render Pipeline:       Built-in Render Pipeline
+- Platform:              Android (Group: Standalone)
+- Scripting Backend:     IL2CPP
+- API Compatibility:     .NET Standard 2.1
+- Target Architecture:   ARM64
+=====================================================
