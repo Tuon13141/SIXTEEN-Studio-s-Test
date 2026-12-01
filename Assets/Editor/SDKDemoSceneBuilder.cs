@@ -100,6 +100,7 @@ namespace SixteenStudio.SDKIntegration.Editor
             var canvasGo = new GameObject("Canvas_SDKIntegrationDemo");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -1;
 
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

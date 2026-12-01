@@ -61,6 +61,16 @@ namespace SixteenStudio.SDKIntegration.UI
 
         private readonly StringBuilder logBuilder = new StringBuilder(4096);
 
+        private void Awake()
+        {
+            // Keep dashboard canvas below runtime SDK ad canvases (e.g., Google Mobile Ads Editor placeholders at order 0)
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas != null && canvas.sortingOrder >= 0)
+            {
+                canvas.sortingOrder = -1;
+            }
+        }
+
         private void OnEnable()
         {
             RegisterButtonCallbacks();

@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using SixteenStudio.SDKIntegration.Core;
 using SixteenStudio.SDKIntegration.ScriptableObjects;
-using SixteenStudio.SDKIntegration.UI;
 
 namespace SixteenStudio.SDKIntegration.AppLovin
 {
@@ -15,9 +14,51 @@ namespace SixteenStudio.SDKIntegration.AppLovin
 
         public override SDKType Type => SDKType.AppLovinMax;
 
+        public string NetworkDisplayName => "AppLovin MAX";
+        public event Action OnAdStateChanged;
+
         public bool IsBannerShowing { get; private set; }
-        public bool IsInterstitialReady { get; private set; }
-        public bool IsRewardedReady { get; private set; }
+        public bool IsInterstitialReady => IsInitialized && hasRequestedInterstitial && MaxSdk.IsInterstitialReady(InterstitialAdUnitId);
+        public bool IsInterstitialLoading => isLoadingInterstitial;
+        public bool IsRewardedReady => IsInitialized && hasRequestedRewarded && MaxSdk.IsRewardedAdReady(RewardedAdUnitId);
+        public bool IsRewardedLoading => isLoadingRewarded;
+
+        private string BannerAdUnitId => config != null ? config.AppLovinBannerId : "demo_max_banner_android";
+        private string InterstitialAdUnitId => config != null ? config.AppLovinInterstitialId : "demo_max_interstitial_android";
+        private string RewardedAdUnitId => config != null ? config.AppLovinRewardedId : "demo_max_rewarded_android";
+
+        private bool callbacksRegistered;
+        private bool isBannerCreated;
+        private bool hasRequestedInterstitial;
+        private bool hasRequestedRewarded;
+        private bool isLoadingInterstitial;
+        private bool isLoadingRewarded;
+
+        private UniTaskCompletionSource<MaxSdkBase.SdkConfiguration> initTcs;
+        private UniTaskCompletionSource interstitialCloseTcs;
+        private UniTaskCompletionSource rewardedCloseTcs;
+
+        private bool pendingRewardEarned;
+        private string pendingRewardType = "Gems";
+        private int pendingRewardAmount = 20;
+
+        protected override void OnDestroy()
+        {
+            UnregisterMaxCallbacks();
+            if (isBannerCreated)
+            {
+                MaxSdk.DestroyBanner(BannerAdUnitId);
+                isBannerCreated = false;
+            }
+            IsBannerShowing = false;
+            OnAdStateChanged = null;
+            base.OnDestroy();
+        }
+
+        private void NotifyAdStateChanged()
+        {
+            OnAdStateChanged?.Invoke();
+        }
 
         public override UniTask InitializeAsync(CancellationToken cancellationToken = default)
         {
@@ -32,26 +73,43 @@ namespace SixteenStudio.SDKIntegration.AppLovin
                 return;
             }
 
-            UpdateSDKStatus(SDKStatus.Initializing, "Initializing AppLovin MAX SDK with Mediation Config (UniTask)...");
+            RegisterMaxCallbacks();
+            UpdateSDKStatus(SDKStatus.Initializing, "Initializing AppLovin MAX SDK...");
 
             try
             {
-                await UniTask.Delay(1000, cancellationToken: cancellationToken);
+                if (!MaxSdk.IsInitialized())
+                {
+                    initTcs = new UniTaskCompletionSource<MaxSdkBase.SdkConfiguration>();
+                    MaxSdk.InitializeSdk();
 
-                IsInterstitialReady = true;
-                IsRewardedReady = true;
+                    using (cancellationToken.Register(() => initTcs?.TrySetCanceled()))
+                    {
+                        await initTcs.Task;
+                    }
+                }
 
-                string sdkKey = (config != null) ? config.AppLovinSdkKey : "DEFAULT_MAX_KEY";
-                UpdateSDKStatus(SDKStatus.Initialized, $"AppLovin MAX SDK Initialized (Key: {sdkKey.Substring(0, Math.Min(sdkKey.Length, 12))}...)");
-                LogMessage("AppLovin MAX Test Mode enabled. Mediation networks simulated.", SDKLogLevel.Success);
+                await UniTask.SwitchToMainThread(cancellationToken);
+
+                string sdkKey = config != null ? config.AppLovinSdkKey : "DEFAULT_MAX_KEY";
+                UpdateSDKStatus(SDKStatus.Initialized, $"AppLovin MAX SDK v{MaxSdk.Version} Initialized (Key: {sdkKey.Substring(0, Math.Min(sdkKey.Length, 12))}...)");
+                LogMessage("[AppLovin MAX] SDK Initialized. Preloading Interstitial & Rewarded ads...", SDKLogLevel.Success);
+
+                LoadInterstitial();
+                LoadRewarded();
             }
             catch (OperationCanceledException)
             {
+                UpdateSDKStatus(SDKStatus.NotInitialized, "AppLovin initialization canceled.");
                 LogMessage("AppLovin initialization was canceled.", SDKLogLevel.Warning);
             }
             catch (Exception ex)
             {
                 HandleSDKError("AppLovin MAX initialization failed", ex);
+            }
+            finally
+            {
+                initTcs = null;
             }
         }
 
@@ -63,43 +121,57 @@ namespace SixteenStudio.SDKIntegration.AppLovin
                 return;
             }
 
-            if (IsBannerShowing)
+            string bannerId = BannerAdUnitId;
+            if (!isBannerCreated)
             {
-                LogMessage("AppLovin Banner is already active.", SDKLogLevel.Info);
-                return;
+                // TopCenter placement keeps the 4-tab Lobby bottom navigation bar unobstructed.
+                MaxSdk.CreateBanner(bannerId, new MaxSdkBase.AdViewConfiguration(MaxSdkBase.AdViewPosition.TopCenter));
+                isBannerCreated = true;
             }
 
+            MaxSdk.ShowBanner(bannerId);
             IsBannerShowing = true;
-            string bannerId = (config != null) ? config.AppLovinBannerId : "Test MAX Banner";
-            LogMessage($"[AppLovin MAX] Displaying Banner Ad (AdUnit: {bannerId})", SDKLogLevel.Success);
-
-            if (AdVisualOverlayUI.Instance != null)
-            {
-                AdVisualOverlayUI.Instance.ShowBanner(
-                    "AppLovin MAX",
-                    bannerId,
-                    new Color(0.08f, 0.72f, 0.42f),
-                    onClick: () => LogMessage("[AppLovin Banner] User clicked banner ad!", SDKLogLevel.Info),
-                    onClose: () => HideBanner()
-                );
-            }
+            NotifyAdStateChanged();
+            LogMessage($"[AppLovin MAX] Showing MAX Top Banner (AdUnit: {bannerId})", SDKLogLevel.Success);
         }
 
         public void HideBanner()
         {
-            if (!IsBannerShowing)
+            if (!isBannerCreated)
             {
-                LogMessage("AppLovin Banner is not currently displayed.", SDKLogLevel.Info);
+                IsBannerShowing = false;
+                NotifyAdStateChanged();
+                LogMessage("AppLovin Banner is not created.", SDKLogLevel.Info);
                 return;
             }
 
+            MaxSdk.HideBanner(BannerAdUnitId);
             IsBannerShowing = false;
-            LogMessage("[AppLovin MAX] Banner Ad hidden.", SDKLogLevel.Info);
+            NotifyAdStateChanged();
+            LogMessage("[AppLovin MAX] Banner hidden.", SDKLogLevel.Info);
+        }
 
-            if (AdVisualOverlayUI.Instance != null)
+        public void OpenDiagnosticTool()
+        {
+            if (!IsInitialized)
             {
-                AdVisualOverlayUI.Instance.HideBanner();
+                LogMessage("Cannot open AppLovin Mediation Debugger: SDK not initialized.", SDKLogLevel.Warning);
+                return;
             }
+
+            LogMessage("[AppLovin MAX] Opening Mediation Debugger...", SDKLogLevel.Info);
+            MaxSdk.ShowMediationDebugger();
+        }
+
+        public void LoadInterstitial()
+        {
+            if (!IsInitialized) return;
+            hasRequestedInterstitial = true;
+            isLoadingInterstitial = true;
+            NotifyAdStateChanged();
+            string interId = InterstitialAdUnitId;
+            LogMessage($"[AppLovin MAX] Loading Interstitial (AdUnit: {interId})...", SDKLogLevel.Info);
+            MaxSdk.LoadInterstitial(interId);
         }
 
         public async UniTask ShowInterstitialAsync(CancellationToken cancellationToken = default)
@@ -110,48 +182,54 @@ namespace SixteenStudio.SDKIntegration.AppLovin
                 return;
             }
 
+            string interId = InterstitialAdUnitId;
             if (!IsInterstitialReady)
             {
                 LogMessage("AppLovin Interstitial not ready yet. Preloading...", SDKLogLevel.Warning);
-                ReloadInterstitialAsync(cancellationToken).Forget();
+                LoadInterstitial();
                 return;
             }
 
-            string interId = (config != null) ? config.AppLovinInterstitialId : "Test MAX Interstitial";
-            LogMessage($"[AppLovin MAX] Opening Interstitial Ad (AdUnit: {interId})", SDKLogLevel.Info);
+            LogMessage($"[AppLovin MAX] Showing MAX Interstitial (AdUnit: {interId})", SDKLogLevel.Info);
 
+            interstitialCloseTcs = new UniTaskCompletionSource();
             try
             {
-                if (AdVisualOverlayUI.Instance != null)
+                if (SoundManager.Instance != null) SoundManager.Instance.SetMusicPausedForAd(true);
+                MaxSdk.ShowInterstitial(interId);
+                NotifyAdStateChanged();
+
+                using (cancellationToken.Register(() => interstitialCloseTcs?.TrySetCanceled()))
                 {
-                    await AdVisualOverlayUI.Instance.ShowInterstitialAsync("AppLovin MAX", interId, cancellationToken);
-                }
-                else
-                {
-                    await UniTask.Delay(1500, cancellationToken: cancellationToken);
+                    await interstitialCloseTcs.Task;
                 }
 
-                LogMessage("[AppLovin MAX] Interstitial Ad dismissed.", SDKLogLevel.Info);
-                IsInterstitialReady = false;
-
-                // Preload next interstitial
-                ReloadInterstitialAsync(this.GetCancellationTokenOnDestroy()).Forget();
+                LogMessage("[AppLovin MAX] Interstitial dismissed.", SDKLogLevel.Info);
             }
             catch (OperationCanceledException)
             {
                 LogMessage("AppLovin Interstitial display canceled.", SDKLogLevel.Warning);
             }
+            finally
+            {
+                if (SoundManager.Instance != null) SoundManager.Instance.SetMusicPausedForAd(false);
+                interstitialCloseTcs = null;
+                if (this != null)
+                {
+                    LoadInterstitial();
+                }
+            }
         }
 
-        private async UniTaskVoid ReloadInterstitialAsync(CancellationToken cancellationToken)
+        public void LoadRewarded()
         {
-            try
-            {
-                await UniTask.Delay(2000, cancellationToken: cancellationToken);
-                IsInterstitialReady = true;
-                LogMessage("[AppLovin MAX] New Interstitial Ad preloaded.", SDKLogLevel.Info);
-            }
-            catch (OperationCanceledException) { }
+            if (!IsInitialized) return;
+            hasRequestedRewarded = true;
+            isLoadingRewarded = true;
+            NotifyAdStateChanged();
+            string rewardedId = RewardedAdUnitId;
+            LogMessage($"[AppLovin MAX] Loading RewardedAd (AdUnit: {rewardedId})...", SDKLogLevel.Info);
+            MaxSdk.LoadRewardedAd(rewardedId);
         }
 
         public async UniTask<RewardResult> ShowRewardedAsync(CancellationToken cancellationToken = default)
@@ -162,61 +240,227 @@ namespace SixteenStudio.SDKIntegration.AppLovin
                 return new RewardResult(false, null, "Gems", 0);
             }
 
+            string rewardedId = RewardedAdUnitId;
             if (!IsRewardedReady)
             {
-                LogMessage("AppLovin Rewarded Ad not ready. Preloading...", SDKLogLevel.Warning);
-                ReloadRewardedAsync(cancellationToken).Forget();
+                LogMessage("AppLovin Rewarded Ad not ready yet. Preloading...", SDKLogLevel.Warning);
+                LoadRewarded();
                 return new RewardResult(false, null, "Gems", 0);
             }
 
-            string rewardedId = (config != null) ? config.AppLovinRewardedId : "Test MAX Rewarded";
-            LogMessage($"[AppLovin MAX] Playing Rewarded Ad (AdUnit: {rewardedId})", SDKLogLevel.Info);
+            LogMessage($"[AppLovin MAX] Showing MAX RewardedAd (AdUnit: {rewardedId})", SDKLogLevel.Info);
+
+            pendingRewardEarned = false;
+            pendingRewardType = "Coins";
+            pendingRewardAmount = 50;
+            rewardedCloseTcs = new UniTaskCompletionSource();
 
             try
             {
-                RewardResult reward;
-                if (AdVisualOverlayUI.Instance != null)
+                if (SoundManager.Instance != null) SoundManager.Instance.SetMusicPausedForAd(true);
+                MaxSdk.ShowRewardedAd(rewardedId);
+                NotifyAdStateChanged();
+
+                using (cancellationToken.Register(() => rewardedCloseTcs?.TrySetCanceled()))
                 {
-                    reward = await AdVisualOverlayUI.Instance.ShowRewardedAsync("AppLovin MAX", rewardedId, "Gems", 20, cancellationToken);
-                }
-                else
-                {
-                    await UniTask.Delay(2000, cancellationToken: cancellationToken);
-                    reward = new RewardResult(true, "applovin_rewarded_test", "Gems", 20);
+                    await rewardedCloseTcs.Task;
                 }
 
-                if (reward.Earned)
+                if (pendingRewardEarned)
                 {
-                    LogMessage($"[AppLovin MAX] User rewarded! Reward earned: {reward.Amount} {reward.RewardType}", SDKLogLevel.Success);
-                }
-                else
-                {
-                    LogMessage("[AppLovin MAX] Rewarded ad closed without completing.", SDKLogLevel.Warning);
+                    LogMessage($"[AppLovin MAX] User rewarded! Reward earned: {pendingRewardAmount} {pendingRewardType}", SDKLogLevel.Success);
+                    return new RewardResult(true, rewardedId, pendingRewardType, pendingRewardAmount);
                 }
 
-                IsRewardedReady = false;
-
-                // Preload next rewarded ad
-                ReloadRewardedAsync(this.GetCancellationTokenOnDestroy()).Forget();
-
-                return reward;
+                LogMessage("[AppLovin MAX] Rewarded ad closed without completing.", SDKLogLevel.Warning);
+                return new RewardResult(false, rewardedId, pendingRewardType, 0);
             }
             catch (OperationCanceledException)
             {
                 LogMessage("AppLovin Rewarded ad display canceled.", SDKLogLevel.Warning);
-                return new RewardResult(false, null, "Gems", 0);
+                return new RewardResult(false, null, "Coins", 0);
+            }
+            finally
+            {
+                if (SoundManager.Instance != null) SoundManager.Instance.SetMusicPausedForAd(false);
+                rewardedCloseTcs = null;
+                if (this != null)
+                {
+                    LoadRewarded();
+                }
             }
         }
 
-        private async UniTaskVoid ReloadRewardedAsync(CancellationToken cancellationToken)
+        private void RegisterMaxCallbacks()
         {
-            try
-            {
-                await UniTask.Delay(2000, cancellationToken: cancellationToken);
-                IsRewardedReady = true;
-                LogMessage("[AppLovin MAX] New Rewarded Ad preloaded.", SDKLogLevel.Info);
-            }
-            catch (OperationCanceledException) { }
+            if (callbacksRegistered) return;
+            callbacksRegistered = true;
+
+            MaxSdkCallbacks.OnSdkInitializedEvent += HandleSdkInitialized;
+
+            MaxSdkCallbacks.Banner.OnAdLoadedEvent += HandleBannerLoaded;
+            MaxSdkCallbacks.Banner.OnAdLoadFailedEvent += HandleBannerLoadFailed;
+            MaxSdkCallbacks.Banner.OnAdClickedEvent += HandleBannerClicked;
+
+            MaxSdkCallbacks.Interstitial.OnAdLoadedEvent += HandleInterstitialLoaded;
+            MaxSdkCallbacks.Interstitial.OnAdLoadFailedEvent += HandleInterstitialLoadFailed;
+            MaxSdkCallbacks.Interstitial.OnAdDisplayedEvent += HandleInterstitialDisplayed;
+            MaxSdkCallbacks.Interstitial.OnAdDisplayFailedEvent += HandleInterstitialDisplayFailed;
+            MaxSdkCallbacks.Interstitial.OnAdHiddenEvent += HandleInterstitialHidden;
+            MaxSdkCallbacks.Interstitial.OnAdClickedEvent += HandleInterstitialClicked;
+
+            MaxSdkCallbacks.Rewarded.OnAdLoadedEvent += HandleRewardedLoaded;
+            MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent += HandleRewardedLoadFailed;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent += HandleRewardedDisplayed;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayFailedEvent += HandleRewardedDisplayFailed;
+            MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent += HandleRewardedReceivedReward;
+            MaxSdkCallbacks.Rewarded.OnAdHiddenEvent += HandleRewardedHidden;
+            MaxSdkCallbacks.Rewarded.OnAdClickedEvent += HandleRewardedClicked;
+        }
+
+        private void UnregisterMaxCallbacks()
+        {
+            if (!callbacksRegistered) return;
+            callbacksRegistered = false;
+
+            MaxSdkCallbacks.OnSdkInitializedEvent -= HandleSdkInitialized;
+
+            MaxSdkCallbacks.Banner.OnAdLoadedEvent -= HandleBannerLoaded;
+            MaxSdkCallbacks.Banner.OnAdLoadFailedEvent -= HandleBannerLoadFailed;
+            MaxSdkCallbacks.Banner.OnAdClickedEvent -= HandleBannerClicked;
+
+            MaxSdkCallbacks.Interstitial.OnAdLoadedEvent -= HandleInterstitialLoaded;
+            MaxSdkCallbacks.Interstitial.OnAdLoadFailedEvent -= HandleInterstitialLoadFailed;
+            MaxSdkCallbacks.Interstitial.OnAdDisplayedEvent -= HandleInterstitialDisplayed;
+            MaxSdkCallbacks.Interstitial.OnAdDisplayFailedEvent -= HandleInterstitialDisplayFailed;
+            MaxSdkCallbacks.Interstitial.OnAdHiddenEvent -= HandleInterstitialHidden;
+            MaxSdkCallbacks.Interstitial.OnAdClickedEvent -= HandleInterstitialClicked;
+
+            MaxSdkCallbacks.Rewarded.OnAdLoadedEvent -= HandleRewardedLoaded;
+            MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent -= HandleRewardedLoadFailed;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent -= HandleRewardedDisplayed;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayFailedEvent -= HandleRewardedDisplayFailed;
+            MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent -= HandleRewardedReceivedReward;
+            MaxSdkCallbacks.Rewarded.OnAdHiddenEvent -= HandleRewardedHidden;
+            MaxSdkCallbacks.Rewarded.OnAdClickedEvent -= HandleRewardedClicked;
+        }
+
+        private void HandleSdkInitialized(MaxSdkBase.SdkConfiguration sdkConfiguration)
+        {
+            initTcs?.TrySetResult(sdkConfiguration);
+        }
+
+        private void HandleBannerLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != BannerAdUnitId) return;
+            LogMessage($"[AppLovin MAX] Banner loaded (AdUnit: {adUnitId})", SDKLogLevel.Success);
+        }
+
+        private void HandleBannerLoadFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
+        {
+            if (adUnitId != BannerAdUnitId) return;
+            LogMessage($"[AppLovin MAX] Banner failed to load: {errorInfo}", SDKLogLevel.Error);
+        }
+
+        private void HandleBannerClicked(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != BannerAdUnitId) return;
+            LogMessage("[AppLovin MAX] Banner clicked.", SDKLogLevel.Info);
+        }
+
+        private void HandleInterstitialLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            isLoadingInterstitial = false;
+            LogMessage("[AppLovin MAX] Interstitial loaded and ready.", SDKLogLevel.Success);
+            NotifyAdStateChanged();
+        }
+
+        private void HandleInterstitialLoadFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            isLoadingInterstitial = false;
+            LogMessage($"[AppLovin MAX] Interstitial failed to load: {errorInfo}", SDKLogLevel.Error);
+            NotifyAdStateChanged();
+        }
+
+        private void HandleInterstitialDisplayed(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            LogMessage("[AppLovin MAX] Interstitial displayed.", SDKLogLevel.Info);
+        }
+
+        private void HandleInterstitialDisplayFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            LogMessage($"[AppLovin MAX] Interstitial failed to display: {errorInfo}", SDKLogLevel.Error);
+            interstitialCloseTcs?.TrySetResult();
+            NotifyAdStateChanged();
+        }
+
+        private void HandleInterstitialHidden(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            interstitialCloseTcs?.TrySetResult();
+            NotifyAdStateChanged();
+        }
+
+        private void HandleInterstitialClicked(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != InterstitialAdUnitId) return;
+            LogMessage("[AppLovin MAX] Interstitial clicked.", SDKLogLevel.Info);
+        }
+
+        private void HandleRewardedLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            isLoadingRewarded = false;
+            LogMessage("[AppLovin MAX] RewardedAd loaded and ready.", SDKLogLevel.Success);
+            NotifyAdStateChanged();
+        }
+
+        private void HandleRewardedLoadFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            isLoadingRewarded = false;
+            LogMessage($"[AppLovin MAX] RewardedAd failed to load: {errorInfo}", SDKLogLevel.Error);
+            NotifyAdStateChanged();
+        }
+
+        private void HandleRewardedDisplayed(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            LogMessage("[AppLovin MAX] RewardedAd displayed.", SDKLogLevel.Info);
+        }
+
+        private void HandleRewardedDisplayFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            LogMessage($"[AppLovin MAX] RewardedAd failed to display: {errorInfo}", SDKLogLevel.Error);
+            rewardedCloseTcs?.TrySetResult();
+            NotifyAdStateChanged();
+        }
+
+        private void HandleRewardedReceivedReward(string adUnitId, MaxSdkBase.Reward reward, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            pendingRewardEarned = true;
+            if (!string.IsNullOrEmpty(reward.Label)) pendingRewardType = reward.Label;
+            if (reward.Amount > 0) pendingRewardAmount = reward.Amount;
+            LogMessage($"[AppLovin MAX] Reward callback received: {pendingRewardAmount} {pendingRewardType}", SDKLogLevel.Success);
+        }
+
+        private void HandleRewardedHidden(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            rewardedCloseTcs?.TrySetResult();
+            NotifyAdStateChanged();
+        }
+
+        private void HandleRewardedClicked(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != RewardedAdUnitId) return;
+            LogMessage("[AppLovin MAX] RewardedAd clicked.", SDKLogLevel.Info);
         }
     }
 }
