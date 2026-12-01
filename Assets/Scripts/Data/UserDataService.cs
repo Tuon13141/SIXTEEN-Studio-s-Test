@@ -250,36 +250,16 @@ namespace SixteenStudio.SDKIntegration.Data
             if (data.economy == null) data.economy = new EconomyUserData();
             if (data.economy.boosters == null) data.economy.boosters = new System.Collections.Generic.List<BoosterInventoryEntry>();
             if (data.lobby == null) data.lobby = new LobbyUserData();
-            if (data.battlePass == null) data.battlePass = new BattlePassUserData();
-            if (data.dailyLogin == null) data.dailyLogin = new DailyLoginUserData();
-            if (data.collection == null) data.collection = new CollectionUserData();
             if (data.notifications == null) data.notifications = new LocalNotificationState();
             data.notifications.Initialize();
             if (data.intValues == null) data.intValues = new System.Collections.Generic.List<IntUserDataEntry>();
             if (data.stringValues == null) data.stringValues = new System.Collections.Generic.List<StringUserDataEntry>();
             if (data.lobby.popups == null) data.lobby.popups = new System.Collections.Generic.List<PopupUserData>();
-            if (data.collection.unlockedTabs == null) data.collection.unlockedTabs = new System.Collections.Generic.List<int>();
-            if (data.collection.unlockedChapterIds == null) data.collection.unlockedChapterIds = new System.Collections.Generic.List<string>();
-            if (data.collection.completedChapterIds == null) data.collection.completedChapterIds = new System.Collections.Generic.List<string>();
-            if (data.battlePass.claimedNormalRewards == null) data.battlePass.claimedNormalRewards = new System.Collections.Generic.List<int>();
-            if (data.battlePass.claimedPremiumRewards == null) data.battlePass.claimedPremiumRewards = new System.Collections.Generic.List<int>();
 
             data.level.selectedLevel = Mathf.Max(1, data.level.selectedLevel);
             data.level.unlockedLevel = Mathf.Max(data.level.selectedLevel, data.level.unlockedLevel);
             data.economy.coin = Mathf.Max(0, data.economy.coin);
             data.economy.heart = Mathf.Max(0, data.economy.heart);
-
-            EnsureBoolArray(ref data.dailyLogin.claimed, 7);
-            EnsureBoolArray(ref data.dailyLogin.missed, 7);
-            EnsureBoolArray(ref data.dailyLogin.claimedProgress, 4);
-        }
-
-        private static void EnsureBoolArray(ref bool[] values, int length)
-        {
-            if (values != null && values.Length == length) return;
-            bool[] resized = new bool[length];
-            if (values != null) Array.Copy(values, resized, Mathf.Min(values.Length, length));
-            values = resized;
         }
 
         private static void MigrateLegacyPlayerPrefs(UserData data)
@@ -305,33 +285,6 @@ namespace SixteenStudio.SDKIntegration.Data
             data.lobby.noAdsPurchased = PlayerPrefs.GetInt("NoAdsPurchased", 0) == 1;
             data.lobby.isShowFirstPopupStarter = PlayerPrefs.GetInt("IsShowFirstPopupStarter", 0);
             data.lobby.isShowFirstPopupNoAds = PlayerPrefs.GetInt("IsShowFirstPopupNoads", 0);
-            data.lobby.timeAutoShowDailyReward = PlayerPrefs.GetString("TimeAutoShowDailyReward", string.Empty);
-            data.battlePass.joined = PlayerPrefs.GetInt("BattlePassFristTime", 0) == 1;
-            data.battlePass.purchased = PlayerPrefs.GetInt("IsBuyBattlePass", 0) == 1;
-            data.battlePass.progress = PlayerPrefs.GetInt("BattlePassProgress", 0);
-            data.battlePass.progressCount = PlayerPrefs.GetInt("BattlePassProgressCount", 0);
-            data.battlePass.lastReward = PlayerPrefs.GetInt("BattlePassLastReward", 0);
-            data.battlePass.endTimeUtcTicks = ParseLegacyDateTicks(PlayerPrefs.GetString("TimeEndBattlePass", string.Empty));
-            data.dailyLogin.cycleStartDate = PlayerPrefs.GetString("daily_reward_cycleStart", string.Empty);
-            data.dailyLogin.lastLoginDate = PlayerPrefs.GetString("daily_reward_lastLogin", string.Empty);
-            data.dailyLogin.token = PlayerPrefs.GetInt("daily_reward_token", 0);
-
-            for (int i = 0; i < 7; i++)
-            {
-                data.dailyLogin.claimed[i] = PlayerPrefs.GetInt("daily_reward_claimed_" + i, 0) == 1;
-                data.dailyLogin.missed[i] = PlayerPrefs.GetInt("daily_reward_missed_" + i, 0) == 1;
-            }
-            for (int i = 0; i < 4; i++)
-            {
-                data.dailyLogin.claimedProgress[i] = PlayerPrefs.GetInt("daily_reward_claimed_progress_" + i, 0) == 1;
-            }
-            for (int tabIndex = 2; tabIndex <= 3; tabIndex++)
-            {
-                if (PlayerPrefs.GetInt("LobbyTab.Unlocked." + tabIndex, 0) == 1)
-                {
-                    data.collection.unlockedTabs.Add(tabIndex);
-                }
-            }
         }
 
         private static bool HasLegacyPlayerPrefs()
@@ -341,21 +294,12 @@ namespace SixteenStudio.SDKIntegration.Data
                 "CurrentLevel", "LevelShow", "Coin", "Heart", "BlockAds", "TotalWatchAds",
                 "QuantityBoosterFreeze", "QuantityBoosterFroze", "QuantityBoosterHammer",
                 "QuantityBoosterCleaner", "QuantityBoosterMoveBlock", "StarterPackPurchased",
-                "NoAdsPurchased", "BattlePassFristTime", "IsBuyBattlePass", "daily_reward_cycleStart",
-                "daily_reward_lastLogin", "daily_reward_token"
+                "NoAdsPurchased"
             };
 
             foreach (string key in keys)
             {
                 if (PlayerPrefs.HasKey(key)) return true;
-            }
-
-            for (int i = 0; i < 7; i++)
-            {
-                if (PlayerPrefs.HasKey("daily_reward_claimed_" + i) || PlayerPrefs.HasKey("daily_reward_missed_" + i))
-                {
-                    return true;
-                }
             }
             return false;
         }

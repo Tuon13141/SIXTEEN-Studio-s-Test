@@ -15,9 +15,6 @@ namespace SixteenStudio.SDKIntegration.Data
         public LevelUserData level = new LevelUserData();
         public EconomyUserData economy = new EconomyUserData();
         public LobbyUserData lobby = new LobbyUserData();
-        public BattlePassUserData battlePass = new BattlePassUserData();
-        public DailyLoginUserData dailyLogin = new DailyLoginUserData();
-        public CollectionUserData collection = new CollectionUserData();
         public LocalNotificationState notifications = new LocalNotificationState();
         public List<IntUserDataEntry> intValues = new List<IntUserDataEntry>();
         public List<StringUserDataEntry> stringValues = new List<StringUserDataEntry>();
@@ -66,7 +63,6 @@ namespace SixteenStudio.SDKIntegration.Data
         public bool noAdsPurchased;
         public int isShowFirstPopupStarter;
         public int isShowFirstPopupNoAds;
-        public string timeAutoShowDailyReward = string.Empty;
         public List<PopupUserData> popups = new List<PopupUserData>();
     }
 
@@ -78,42 +74,6 @@ namespace SixteenStudio.SDKIntegration.Data
         public bool completed;
         public int openCount;
         public long lastShownUtcTicks;
-    }
-
-    [Serializable]
-    public sealed class BattlePassUserData
-    {
-        public bool joined;
-        public bool purchased;
-        public int progress;
-        public int progressCount;
-        public int lastWinProgressGrantLevel = -1;
-        public int lastReward;
-        public long endTimeUtcTicks;
-        public List<int> claimedNormalRewards = new List<int>();
-        public List<int> claimedPremiumRewards = new List<int>();
-    }
-
-    [Serializable]
-    public sealed class DailyLoginUserData
-    {
-        public string cycleStartDate = string.Empty;
-        public string lastLoginDate = string.Empty;
-        public int token;
-        public bool[] claimed = new bool[7];
-        public bool[] missed = new bool[7];
-        public bool[] claimedProgress = new bool[4];
-    }
-
-    [Serializable]
-    public sealed class CollectionUserData
-    {
-        public List<int> unlockedTabs = new List<int>();
-        public bool hasSeenTabTutorial;
-        public bool hasCompletedFirstBuildTutorial;
-        public string activeChapterId = string.Empty;
-        public List<string> unlockedChapterIds = new List<string>();
-        public List<string> completedChapterIds = new List<string>();
     }
 
     [Serializable]
