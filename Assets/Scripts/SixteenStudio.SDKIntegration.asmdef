@@ -8,7 +8,11 @@
         "MaxSdk.Scripts",
         "UnityEngine.Purchasing",
         "Purchasing.Common",
-        "UnityEngine.Purchasing.Stores"
+        "UnityEngine.Purchasing.Stores",
+        "spine-unity",
+        "spine-csharp",
+        "DOTween.Modules",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

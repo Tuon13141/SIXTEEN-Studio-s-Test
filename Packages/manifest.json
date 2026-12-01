@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.coffee.ui-particle": "file:com.coffee.ui-particle",
     "com.unity.purchasing": "4.12.2",
     "com.unity.external-dependency-manager": "2.1.1",
     "com.unity.ai.assistant": "2.22.0-pre.2",
