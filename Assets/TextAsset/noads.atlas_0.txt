@@ -1,0 +1,16 @@
+noads_0.png
+size:520,240
+filter:Linear,Linear
+A
+bounds:333,32,82,95
+rotate:90
+D
+bounds:244,22,87,92
+S
+bounds:430,19,78,95
+name_btn
+bounds:244,116,272,119
+no_ads
+bounds:2,2,233,240
+offsets:1,1,235,241
+rotate:90

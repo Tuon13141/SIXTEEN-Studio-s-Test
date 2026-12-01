@@ -1,0 +1,13 @@
+ticket.png
+size:336,396
+filter:Linear,Linear
+bg2
+bounds:2,152,242,210
+offsets:0,0,243,210
+rotate:90
+name_btn2
+bounds:214,122,272,120
+rotate:90
+ticket
+bounds:2,2,189,148
+offsets:1,1,190,149

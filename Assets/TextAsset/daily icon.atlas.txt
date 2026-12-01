@@ -1,0 +1,22 @@
+daily icon.png
+size:532,364
+filter:Linear,Linear
+bg
+bounds:2,151,242,210
+offsets:0,0,243,210
+check
+bounds:191,78,71,50
+rotate:90
+keep
+bounds:191,4,72,65
+name_btn
+bounds:246,71,272,120
+paper
+bounds:413,204,157,114
+rotate:90
+shadow
+bounds:2,2,187,147
+offsets:6,5,199,158
+task
+bounds:246,193,168,165
+rotate:90
