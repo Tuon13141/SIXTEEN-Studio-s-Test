@@ -17,7 +17,16 @@ namespace SixteenStudio.SDKIntegration.ScriptableObjects
         {
             new ProductDefinition("com.sixteenstudio.demo.coins100", "100 Gold Coins", ProductType.Consumable, "$0.99"),
             new ProductDefinition("com.sixteenstudio.demo.remove_ads", "Remove Ads", ProductType.NonConsumable, "$2.99"),
-            new ProductDefinition("com.sixteenstudio.demo.vip_monthly", "VIP Monthly Pass", ProductType.Subscription, "$4.99")
+            new ProductDefinition("com.sixteenstudio.demo.vip_monthly", "VIP Monthly Pass", ProductType.Subscription, "$4.99"),
+            new ProductDefinition("com.sixteenstudio.starter_pack", "Starter Pack", ProductType.NonConsumable, "$2.99"),
+            new ProductDefinition("com.sixteenstudio.noads_bundle", "No Ads Bundle", ProductType.NonConsumable, "$4.99"),
+            new ProductDefinition("com.sixteenstudio.noads_remove", "Remove Ads", ProductType.NonConsumable, "$2.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_1", "500 Coins", ProductType.Consumable, "$0.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_2", "1,200 Coins", ProductType.Consumable, "$1.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_3", "2,500 Coins", ProductType.Consumable, "$4.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_4", "5,500 Coins", ProductType.Consumable, "$9.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_5", "12,000 Coins", ProductType.Consumable, "$19.99"),
+            new ProductDefinition("com.sixteenstudio.coins_pack_6", "30,000 Coins", ProductType.Consumable, "$49.99")
         };
 
         [Header("Google AdMob Configuration (Official Test IDs)")]

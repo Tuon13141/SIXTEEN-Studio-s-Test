@@ -27,6 +27,42 @@ MonoBehaviour:
     DisplayName: VIP Monthly Pass
     Type: 2
     FormattedPrice: $4.99
+  - ProductId: com.sixteenstudio.starter_pack
+    DisplayName: Starter Pack
+    Type: 1
+    FormattedPrice: $2.99
+  - ProductId: com.sixteenstudio.noads_bundle
+    DisplayName: No Ads Bundle
+    Type: 1
+    FormattedPrice: $4.99
+  - ProductId: com.sixteenstudio.noads_remove
+    DisplayName: Remove Ads
+    Type: 1
+    FormattedPrice: $2.99
+  - ProductId: com.sixteenstudio.coins_pack_1
+    DisplayName: 500 Coins
+    Type: 0
+    FormattedPrice: $0.99
+  - ProductId: com.sixteenstudio.coins_pack_2
+    DisplayName: 1,200 Coins
+    Type: 0
+    FormattedPrice: $1.99
+  - ProductId: com.sixteenstudio.coins_pack_3
+    DisplayName: 2,500 Coins
+    Type: 0
+    FormattedPrice: $4.99
+  - ProductId: com.sixteenstudio.coins_pack_4
+    DisplayName: 5,500 Coins
+    Type: 0
+    FormattedPrice: $9.99
+  - ProductId: com.sixteenstudio.coins_pack_5
+    DisplayName: 12,000 Coins
+    Type: 0
+    FormattedPrice: $19.99
+  - ProductId: com.sixteenstudio.coins_pack_6
+    DisplayName: 30,000 Coins
+    Type: 0
+    FormattedPrice: $49.99
   adMobAppIdAndroid: ca-app-pub-3940256099942544~3347511713
   adMobBannerIdAndroid: ca-app-pub-3940256099942544/6300978111
   adMobInterstitialIdAndroid: ca-app-pub-3940256099942544/1033173712
